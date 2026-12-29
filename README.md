@@ -1,70 +1,72 @@
 # 🔐 PassGuard
 
-### Password Strength & Security Assessment Tool
+A password security checker and passphrase generator built with Python and Streamlit, with both a web page and a command-line tool.
 
-PassGuard is a web-based password security assessment application built with Python and Streamlit. It evaluates password strength, identifies common password patterns, estimates password entropy, and checks whether passwords have appeared in known data breaches.
+## ⚖️ Legal and Ethical Use
+
+PassGuard is an educational, defensive project. Only test passwords you own or have permission to test, and only test systems you own or have written permission to test. Do not use it to check other people's passwords without consent. Use made-up passwords for demos.
 
 ## ✨ Features
 
-- **Password Strength Assessment** – Evaluates password length and character diversity.
-- **Password Complexity Checklist** – Checks lowercase, uppercase, digits, and symbols.
-- **Common Password Detection** – Identifies common password patterns.
-- **Repeated Character Detection** – Detects repeated character sequences.
-- **Breach Detection** – Checks passwords against the Have I Been Pwned database.
-- **Entropy Estimation** – Estimates password complexity.
-- **Interactive Dashboard** – Displays security findings and password ratings.
-
-## 🛠️ Technologies Used
-
-- Python
-- Streamlit
-- Requests
-- Hashlib
-- Regular Expressions
+- Strength rating (Weak, Medium, Strong) with a rules checklist
+- Common password, pattern and repeated character detection
+- Entropy estimate
+- Breach check using Have I Been Pwned
+- Passphrase generator using Python's `secrets` module
 
 ## 🚀 Installation and Usage
 
-### 1. Clone the repository
-
 ```bash
-git clone https://github.com/YOUR_USERNAME/PassGuard.git
+git clone https://github.com/SandeoX03/PassGuard
 cd PassGuard
+python -m pip install -r requirements.txt
 ```
 
-### 2. Install dependencies
+| Task | Command |
+|---|---|
+| Web app | `python -m streamlit run app.py` |
+| Check a password in the terminal | `python passguard.py` |
+| Generate a passphrase | `python passguard.py --generate` |
+| Run the tests | `python -m pytest -v` |
 
-```bash
-pip install -r requirements.txt
+## 🔒 Privacy and k-Anonymity
+
+```text
+password → SHA-1 hash (on the computer running PassGuard)
+             ↓ send only the first 5 characters
+Have I Been Pwned → returns many matching hash endings
+             ↓
+PassGuard looks for your ending in that list
 ```
 
-### 3. Run the application
+- The password and its full hash are not sent to Have I Been Pwned.
+- PassGuard does not save or log passwords.
+- In a hosted web version, the password travels to the server running the app. Do not enter real passwords into a demo.
+- The breach check needs an internet connection.
 
-```bash
-streamlit run app.py
-```
+## ⚠️ Limitations
 
-## 🔒 Privacy and Security
-
-- Passwords are not intentionally stored by the application.
-- The breach-checking feature uses the Have I Been Pwned k-anonymity model.
-- Only the first five characters of the SHA-1 password hash are sent to the API.
-- An internet connection is required for breach checking.
+- A rating is a guide, not a guarantee. "Not found" does not mean safe.
+- The word and pattern lists do not cover every predictable password.
+- Entropy assumes random characters, so it overstates the strength of words and passphrases.
+- The checker cannot tell whether a passphrase was chosen randomly.
 
 ## 📁 Project Structure
 
 ```text
 PassGuard/
 ├── app.py
+├── passguard.py
+├── test_passguard.py
 ├── common.txt
+├── words.txt
 ├── requirements.txt
 ├── .gitignore
 └── README.md
 ```
 
-## 🌐 API Reference
+## 📚 Credits
 
-[Have I Been Pwned – Pwned Passwords API](https://haveibeenpwned.com/API/v3#PwnedPasswords)
-
-## ⚠️ Disclaimer
-
-PassGuard provides an indicative password security assessment. A strong rating does not guarantee complete password security.
+- [Have I Been Pwned: Pwned Passwords API](https://haveibeenpwned.com/API/v3#PwnedPasswords)
+- `common.txt` from [SecLists](https://github.com/danielmiessler/SecLists) (MIT License)
+- `words.txt` is the [EFF Large Wordlist](https://www.eff.org/dice) (CC BY)
