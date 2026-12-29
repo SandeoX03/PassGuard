@@ -1,82 +1,15 @@
-import hashlib
-import math
-import re
-from pathlib import Path
-
-import requests
 import streamlit as st
 
+from passguard import COMMON_WORDS, breach_count, check, load_words, make_passphrase
+
 st.set_page_config(page_title="PassGuard", page_icon="🔐", layout="wide")
-
-COMMON = ["password", "qwerty", "123", "admin", "letmein",
-          "welcome", "iloveyou", "ilove", "abc"]
-
-LIST_FILE = Path(__file__).with_name("common.txt")
-LEAKED = set()
-if LIST_FILE.exists():
-    LEAKED = set(LIST_FILE.read_text(encoding="utf-8", errors="ignore").lower().split())
-
-
-def breach_count(password):
-    """Send only the first 5 characters of the SHA-1 hash, never the password."""
-    digest = hashlib.sha1(password.encode()).hexdigest().upper()
-    prefix, suffix = digest[:5], digest[5:]
-    try:
-        response = requests.get(
-            f"https://api.pwnedpasswords.com/range/{prefix}", timeout=5)
-        response.raise_for_status()
-    except requests.RequestException:
-        return None
-    for line in response.text.splitlines():
-        found, count = line.split(":")
-        if found == suffix:
-            return int(count)
-    return 0
-
-
-def check(password):
-    length = len(password)
-    lower = any(c.islower() for c in password)
-    upper = any(c.isupper() for c in password)
-    digit = any(c.isdigit() for c in password)
-    symbol = any(not c.isalnum() for c in password)
-
-    rules = [
-        ("At least 12 characters", length >= 12),
-        ("A lowercase letter", lower),
-        ("An uppercase letter", upper),
-        ("A digit", digit),
-        ("A symbol", symbol),
-    ]
-    score = sum(passed for _, passed in rules)
-
-    pool = 26 * lower + 26 * upper + 10 * digit + 32 * symbol
-    entropy = length * math.log2(pool) if pool else 0
-
-    warnings = [f"Contains a common pattern: {word}"
-                for word in COMMON if word in password.lower()]
-    if re.search(r"(.)\1\1", password):
-        warnings.append("Repeats the same character 3 or more times")
-
-    base = password.lower().rstrip("0123456789!@#$%")
-    if password.lower() in LEAKED or base in LEAKED:
-        warnings.append("Based on a very common password")
-
-    if warnings or length < 12 or score <= 2:
-        rating = "Weak"
-    elif score <= 4:
-        rating = "Medium"
-    else:
-        rating = "Strong"
-    return rules, score, entropy, warnings, rating
-
 
 st.markdown("""
 <style>
 .stApp {background: #0f1b2d; color: #e8eef7;}
 header[data-testid="stHeader"] {background: transparent;}
 .block-container {max-width: 960px; padding-top: 3rem;}
-.stApp h1, .stApp h3, .stApp label p {color: #e8eef7;}
+.stApp h1, .stApp h3, .stApp label p, .stApp [data-testid='stCaptionContainer'] {color: #e8eef7;}
 .hero {background: linear-gradient(120deg, #1d4ed8, #0f766e); padding: 28px 32px;
        border-radius: 16px; margin-bottom: 20px;}
 .hero h1 {margin: 0; padding: 0; color: white;}
@@ -98,15 +31,20 @@ def box(text, color):
                 unsafe_allow_html=True)
 
 
-if not LEAKED:
+if not COMMON_WORDS:
     st.warning("common.txt is missing or empty, so the word list check is off.")
 
-password = st.text_input("Password to check", type="password",
-                         placeholder="Type a made-up password, then press Enter")
+with st.form("checker"):
+    password = st.text_input("Password to check", type="password",
+                             placeholder="Type a made-up password")
+    submitted = st.form_submit_button("Check password")
+st.caption("Checked by this app. Only 5 characters of its hash go to Have I Been Pwned.")
+if submitted and not password:
+    st.info("Enter a password first.")
 
 RED, AMBER, GREEN = "#f87171", "#fbbf24", "#34d399"
 
-if password:
+if submitted and password:
     rules, score, entropy, warnings, rating = check(password)
     count = breach_count(password)
     if count:
@@ -138,6 +76,15 @@ if password:
         st.subheader("Checklist")
         for name, passed in rules:
             box(("✓ " if passed else "✗ ") + name, GREEN if passed else RED)
+
+st.divider()
+st.subheader("Passphrase generator")
+size = st.slider("Number of words", 5, 8, 6)
+if st.button("Generate passphrase"):
+    try:
+        st.code(make_passphrase(load_words(), size), language=None)
+    except ValueError as error:
+        st.warning(f"{error}. Add words.txt to the app folder.")
 
 st.caption("Your password is not saved. The breach check sends only part of its hash. "
            "A strong rating is not a guarantee of safety.")
